@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn tập Khoa học - Cuối kì I (Full)</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f7; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .container { width: 100%; max-width: 750px; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin: 20px; border-top: 6px solid #e67e22; }
+        h1 { text-align: center; color: #d35400; font-size: 26px; margin-bottom: 5px; }
+        p.subtitle { text-align: center; color: #7f8c8d; margin-bottom: 25px; }
+        
+        .progress-container { width: 100%; background-color: #ecf0f1; height: 12px; border-radius: 10px; margin-bottom: 25px; overflow: hidden; }
+        .progress-bar { height: 100%; background-color: #e67e22; width: 0%; transition: width 0.4s ease; border-radius: 10px; }
+        
+        .question-box { display: none; animation: slideIn 0.3s; }
+        .question-box.active { display: block; }
+        .question-text { font-size: 19px; font-weight: 600; color: #2c3e50; margin-bottom: 20px; line-height: 1.5; }
+        
+        .options { display: flex; flex-direction: column; gap: 12px; }
+        .option-label { padding: 14px 18px; background: #fff; border: 2px solid #bdc3c7; border-radius: 10px; cursor: pointer; transition: all 0.2s; position: relative; display: flex; align-items: center; }
+        .option-label:hover { border-color: #e67e22; background-color: #fbeee6; }
+        .option-label input { margin-right: 15px; width: 20px; height: 20px; accent-color: #e67e22; }
+        .option-label span { font-size: 16px; color: #34495e; }
+        
+        input[type="radio"]:checked + span { font-weight: bold; color: #d35400; }
+        .option-label:has(input:checked) { border-color: #e67e22; background-color: #fbeee6; }
+        
+        .nav-buttons { display: flex; justify-content: space-between; margin-top: 30px; }
+        button { padding: 12px 28px; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; transition: 0.3s; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .btn-next { background-color: #e67e22; color: white; }
+        .btn-next:hover { background-color: #d35400; transform: translateY(-2px); }
+        .btn-prev { background-color: #95a5a6; color: white; }
+        .btn-prev:hover { background-color: #7f8c8d; }
+        .btn-submit { background-color: #27ae60; color: white; }
+        .btn-submit:hover { background-color: #2ecc71; }
+
+        .result-screen, .start-screen { text-align: center; }
+        .score-display { font-size: 4em; font-weight: 800; color: #e67e22; margin: 20px 0; text-shadow: 2px 2px 0px #eee; }
+        input[type="text"] { padding: 15px; width: 80%; font-size: 18px; border: 2px solid #ddd; border-radius: 8px; margin-bottom: 20px; outline: none; }
+        input[type="text"]:focus { border-color: #e67e22; }
+
+        /* Review Mode Styling */
+        .review-mode .question-box { display: block; border-bottom: 1px dashed #bdc3c7; padding-bottom: 25px; margin-bottom: 25px; }
+        .review-mode .question-box:last-child { border-bottom: none; }
+        .review-mode .correct-answer { background-color: #d4edda !important; border-color: #28a745 !important; }
+        .review-mode .correct-answer span { color: #155724 !important; font-weight: bold; }
+        .review-mode .wrong-answer { background-color: #f8d7da !important; border-color: #dc3545 !important; }
+        .review-mode .wrong-answer span { color: #721c24 !important; }
+        .review-mode .nav-buttons, .review-mode .progress-container { display: none; } /* Ẩn nút và thanh tiến trình khi xem lại */
+        
+        .hidden { display: none !important; }
+        
+        @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="start-screen" class="start-screen">
+        <h1>ÔN TẬP KHOA HỌC LỚP 5</h1>
+        <p class="subtitle">Đề cương chi tiết cuối Học kì I (25 Câu hỏi)</p>
+        <p>Chào em! Hãy nhập họ và tên để bắt đầu làm bài:</p>
+        <input type="text" id="student-name" placeholder="Ví dụ: Nguyễn Văn A - 5A1">
+        <br>
+        <button class="btn-next" onclick="startQuiz()">VÀO THI NGAY</button>
+    </div>
+
+    <div id="quiz-area" class="hidden">
+        <div class="progress-container"><div class="progress-bar" id="progress"></div></div>
+        <div id="question-container"></div>
+        
+        <div class="nav-buttons">
+            <button class="btn-prev" id="btn-prev" onclick="changeQuestion(-1)">Câu trước</button>
+            <button class="btn-next" id="btn-next" onclick="changeQuestion(1)">Câu sau</button>
+            <button class="btn-submit hidden" id="btn-submit" onclick="finishQuiz()">NỘP BÀI</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="hidden result-screen">
+        <h2>Kết quả của: <span id="final-name" style="color:#d35400;"></span></h2>
+        <div class="score-display"><span id="score">0</span>/25</div>
+        <p id="message" style="font-size: 18px; font-weight: 500;"></p>
+        <div style="margin-top: 30px;">
+            <button class="btn-submit" onclick="reviewQuiz()">Xem đáp án & Lời giải</button>
+            <button class="btn-prev" onclick="location.reload()">Làm lại đề này</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Dữ liệu câu hỏi đầy đủ
+    const questions = [
+        { q: "Câu 1: Thành phần của đất bao gồm những gì?", a: ["Nước, gió, phân bón, mùn.", "Chất khoáng, nước, không khí, mùn.", "Mùn, chất khoáng, nước, phân bón.", "Nước, phân bón, không khí, mùn."], c: 1 },
+        { q: "Câu 2: Mùn trong đất được hình thành chủ yếu từ đâu?", a: ["Do xác động vật và thực vật phân hủy.", "Do nước mưa.", "Do không khí nén lại.", "Do người dân bón phân hóa học."], c: 0 },
+        { q: "Câu 3: Nguyên nhân nào gây ô nhiễm môi trường đất DO CON NGƯỜI?", a: ["Núi lửa phun trào.", "Sử dụng quá nhiều phân bón hóa học, thuốc trừ sâu, xả rác bừa bãi.", "Nhiễm phèn tự nhiên.", "Ngập mặn do triều cường."], c: 1 },
+        { q: "Câu 4: Để bảo vệ môi trường đất, hành động nào sau đây là ĐÚNG?", a: ["Chôn lấp rác thải nhựa xuống đất.", "Phân loại, tái chế rác thải và sử dụng phân bón hữu cơ.", "Chặt phá rừng để lấy đất trồng trọt.", "Xả nước thải trực tiếp ra đất."], c: 1 },
+        { q: "Câu 5: Trẻ em có thể làm gì để bảo vệ môi trường đất?", a: ["Tham gia xử lý rác thải công nghiệp.", "Không vứt rác bừa bãi, trồng và chăm sóc cây xanh.", "Sử dụng thuốc diệt cỏ.", "Đốt rác nhựa ngoài vườn."], c: 1 },
+
+        { q: "Câu 6: Năng lượng gió được dùng để làm gì?", a: ["Chạy xe ô tô.", "Làm quay tua bin máy phát điện, chạy thuyền buồm.", "Đun nấu thức ăn.", "Sưởi ấm cơ thể."], c: 1 },
+        { q: "Câu 7: Nguồn năng lượng nào sau đây là năng lượng TÁI TẠO?", a: ["Than đá, Dầu mỏ.", "Khí tự nhiên.", "Mặt trời, gió, nước chảy.", "Củi đốt."], c: 2 },
+        { q: "Câu 8: Nguồn năng lượng chủ yếu trên Trái Đất là gì?", a: ["Năng lượng Điện.", "Năng lượng Mặt Trời.", "Năng lượng Gió.", "Năng lượng Hạt nhân."], c: 1 },
+        { q: "Câu 9: Ở nước ta, năng lượng nào đang được sử dụng phổ biến nhất nhưng có hạn và gây ô nhiễm?", a: ["Năng lượng mặt trời.", "Năng lượng chất đốt (than đá, dầu mỏ...).", "Năng lượng gió.", "Năng lượng thủy triều."], c: 1 },
+        { q: "Câu 10: Để tiết kiệm điện, em cần làm gì?", a: ["Bật ti vi cả ngày kể cả khi không xem.", "Chỉ bật đèn khi cần thiết và tắt khi ra khỏi phòng.", "Mở cửa tủ lạnh thật lâu để mát nhà.", "Bật điều hòa ở nhiệt độ thấp nhất."], c: 1 },
+
+        { q: "Câu 11: Biến đổi hóa học xảy ra khi nào?", a: ["Khi chất chỉ thay đổi hình dạng.", "Khi chất chỉ thay đổi trạng thái (rắn, lỏng, khí).", "Khi có sự tạo thành chất mới.", "Khi chất bị hòa tan."], c: 2 },
+        { q: "Câu 12: Hỗn hợp nào sau đây được gọi là DUNG DỊCH?", a: ["Nước đường (đường khuấy tan trong nước).", "Nước pha với cát.", "Gạo trộn với đỗ.", "Xi măng trộn với đá."], c: 0 },
+        { q: "Câu 13: Tại sao hỗn hợp 'Cát, đá, xi măng' KHÔNG phải là dung dịch?", a: ["Vì nó có màu xám.", "Vì không có chất lỏng để hòa tan, các chất vẫn giữ nguyên tính chất.", "Vì nó quá cứng.", "Vì nó dùng để xây nhà."], c: 1 },
+        
+        { q: "Câu 14: Hiện tượng: 'Nước đá (rắn) -> Nước (lỏng)' gọi là gì?", a: ["Đông đặc.", "Bay hơi.", "Ngưng tụ.", "Nóng chảy."], c: 3 },
+        { q: "Câu 15: Hiện tượng: 'Nước (lỏng) -> Hơi nước (khí)' gọi là gì?", a: ["Nóng chảy.", "Bay hơi.", "Đông đặc.", "Ngưng tụ."], c: 1 },
+        { q: "Câu 16: Hiện tượng: 'Hơi nước (khí) -> Nước (lỏng)' (như giọt sương đọng trên lá) gọi là gì?", a: ["Ngưng tụ.", "Bay hơi.", "Nóng chảy.", "Đông đặc."], c: 0 },
+        { q: "Câu 17: Hiện tượng: 'Nước (lỏng) -> Nước đá (rắn)' (khi để vào ngăn đá) gọi là gì?", a: ["Ngưng tụ.", "Nóng chảy.", "Đông đặc.", "Bay hơi."], c: 2 },
+
+        { q: "Câu 18: Dòng nào dưới đây chỉ gồm động vật ĐẺ CON?", a: ["Gà, vịt, ngan.", "Hổ, bò, sư tử, cá heo.", "Rùa, rắn, cá sấu.", "Ếch, nhái, cá chép."], c: 1 },
+        { q: "Câu 19: Dòng nào dưới đây chỉ gồm động vật ĐẺ TRỨNG?", a: ["Chó, mèo, lợn.", "Trâu, bò, dê.", "Gà, vịt, muỗi, ếch.", "Cá heo, cá voi."], c: 2 },
+        { q: "Câu 20: Cây SẮN (Khoai mì) mọc lên từ bộ phận nào?", a: ["Hạt.", "Đoạn thân.", "Lá.", "Rễ."], c: 1 },
+        { q: "Câu 21: Cây XOÀI mọc lên từ bộ phận nào?", a: ["Hạt.", "Thân.", "Lá.", "Rễ."], c: 0 },
+        { q: "Câu 22: Cây LÁ BỎNG có khả năng đặc biệt là mọc cây con từ đâu?", a: ["Từ mép lá.", "Từ hạt.", "Từ rễ củ.", "Từ hoa."], c: 0 },
+        { q: "Câu 23: Cây KHOAI LANG thường được trồng từ bộ phận nào?", a: ["Lá.", "Hạt.", "Rễ củ.", "Hoa."], c: 2 },
+
+        { q: "Câu 24: Để hạn chế muỗi sinh sản, biện pháp nào hiệu quả nhất?", a: ["Đóng kín cửa sổ.", "Lật úp vật chứa nước thừa, khơi thông cống rãnh.", "Dùng vợt muỗi.", "Trồng nhiều cây rậm rạp."], c: 1 },
+        { q: "Câu 25: Hành động nào dưới đây thể hiện CAM KẾT bảo vệ môi trường?", a: ["Xả rác khi không có ai nhìn thấy.", "Tuyên truyền mọi người cùng bảo vệ đất và nước.", "Sử dụng thật nhiều túi ni lông.", "Bẻ cành cây nơi công cộng."], c: 1 }
+    ];
+
+    let currentIdx = 0;
+
+    function startQuiz() {
+        const name = document.getElementById('student-name').value;
+        if (!name.trim()) return alert("Em chưa nhập tên kìa!");
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('quiz-area').classList.remove('hidden');
+        document.getElementById('final-name').innerText = name;
+        renderQuestions();
+        showQuestion(0);
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById('question-container');
+        container.innerHTML = questions.map((q, idx) => `
+            <div class="question-box" id="q-box-${idx}">
+                <div class="question-text">${q.q}</div>
+                <div class="options">
+                    ${q.a.map((opt, i) => `
+                        <label class="option-label" id="label-${idx}-${i}">
+                            <input type="radio" name="q${idx}" value="${i}">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function showQuestion(idx) {
+        // Ẩn tất cả câu hỏi
+        document.querySelectorAll('.question-box').forEach(box => box.classList.remove('active'));
+        // Hiện câu hỏi hiện tại
+        document.getElementById(`q-box-${idx}`).classList.add('active');
+        
+        // Cập nhật thanh tiến trình
+        const percent = ((idx + 1) / questions.length) * 100;
+        document.getElementById('progress').style.width = `${percent}%`;
+
+        // Logic ẩn hiện nút bấm
+        document.getElementById('btn-prev').style.visibility = idx === 0 ? 'hidden' : 'visible';
+        
+        if (idx === questions.length - 1) {
+            document.getElementById('btn-next').classList.add('hidden');
+            document.getElementById('btn-submit').classList.remove('hidden');
+        } else {
+            document.getElementById('btn-next').classList.remove('hidden');
+            document.getElementById('btn-submit').classList.add('hidden');
+        }
+    }
+
+    // Hàm chuyển câu hỏi (Next/Prev)
+    function changeQuestion(n) {
+        currentIdx += n;
+        showQuestion(currentIdx);
+    }
+
+    // Hàm nộp bài và tính điểm
+    function finishQuiz() {
+        if (!confirm('Em có chắc chắn muốn nộp bài không?')) return;
+        
+        let score = 0;
+        questions.forEach((q, idx) => {
+            const checked = document.querySelector(`input[name="q${idx}"]:checked`);
+            if (checked && parseInt(checked.value) === q.c) {
+                score++;
+            }
+        });
+
+        // Hiển thị kết quả
+        document.getElementById('quiz-area').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        document.getElementById('score').innerText = score;
+
+        // Thông báo dựa trên điểm số
+        const msg = document.getElementById('message');
+        if (score === 25) msg.innerText = "Xuất sắc! Em là thiên tài Khoa học!";
+        else if (score >= 20) msg.innerText = "Làm rất tốt! Em nắm bài rất vững.";
+        else if (score >= 13) msg.innerText = "Đạt yêu cầu. Cố gắng ôn thêm nhé!";
+        else msg.innerText = "Cần cố gắng nhiều hơn em nhé!";
+    }
+
+    // Hàm xem lại đáp án
+    function reviewQuiz() {
+        document.getElementById('result-screen').classList.add('hidden');
+        document.getElementById('quiz-area').classList.remove('hidden');
+        document.getElementById('quiz-area').classList.add('review-mode');
+
+        questions.forEach((q, idx) => {
+            const checked = document.querySelector(`input[name="q${idx}"]:checked`);
+            const userAns = checked ? parseInt(checked.value) : -1;
+            
+            // Tô màu đáp án đúng
+            const correctLabel = document.getElementById(`label-${idx}-${q.c}`);
+            if (correctLabel) correctLabel.classList.add('correct-answer');
+
+            // Tô màu đáp án sai (nếu chọn sai)
+            if (userAns !== -1 && userAns !== q.c) {
+                const wrongLabel = document.getElementById(`label-${idx}-${userAns}`);
+                if (wrongLabel) wrongLabel.classList.add('wrong-answer');
+            }
+
+            // Vô hiệu hóa nút chọn để không sửa được nữa
+            const inputs = document.querySelectorAll(`input[name="q${idx}"]`);
+            inputs.forEach(inp => inp.disabled = true);
+        });
+    }
+</script>
+</body>
+</html>
